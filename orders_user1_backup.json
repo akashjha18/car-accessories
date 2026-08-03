@@ -1,0 +1,87 @@
+[
+  {
+    "id": 1,
+    "orderNumber": "ORD-2026-171742",
+    "userId": 1,
+    "addressId": 1,
+    "couponId": null,
+    "guestName": null,
+    "guestEmail": null,
+    "guestPhone": null,
+    "subtotal": "833",
+    "discountAmount": "0",
+    "shippingAmount": "49",
+    "taxAmount": "0",
+    "totalAmount": "882",
+    "paymentMethod": "cod",
+    "orderStatus": "confirmed",
+    "trackingNumber": "",
+    "notes": null,
+    "createdAt": "2026-07-17T05:41:58.000Z",
+    "updatedAt": "2026-07-17T06:10:47.000Z",
+    "items": [
+      {
+        "id": 1,
+        "orderId": 1,
+        "productId": 3,
+        "variantId": null,
+        "productName": "Portronics Clamp M2 Car Mobile Phone Holder Stand",
+        "sku": "II",
+        "quantity": 1,
+        "unitPrice": "233",
+        "totalPrice": "233",
+        "createdAt": "2026-07-17T05:41:58.000Z",
+        "updatedAt": "2026-07-17T05:41:58.000Z"
+      },
+      {
+        "id": 2,
+        "orderId": 1,
+        "productId": 1,
+        "variantId": null,
+        "productName": "Portronics Clamp Z Car Phone Holder",
+        "sku": "LL",
+        "quantity": 3,
+        "unitPrice": "200",
+        "totalPrice": "600",
+        "createdAt": "2026-07-17T05:41:58.000Z",
+        "updatedAt": "2026-07-17T05:41:58.000Z"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "orderNumber": "ORD-2026-185230",
+    "userId": 1,
+    "addressId": 1,
+    "couponId": null,
+    "guestName": null,
+    "guestEmail": null,
+    "guestPhone": null,
+    "subtotal": "233",
+    "discountAmount": "0",
+    "shippingAmount": "49",
+    "taxAmount": "0",
+    "totalAmount": "282",
+    "paymentMethod": "cod",
+    "orderStatus": "processing",
+    "trackingNumber": "",
+    "notes": null,
+    "createdAt": "2026-07-17T06:14:52.000Z",
+    "updatedAt": "2026-07-17T06:15:20.000Z",
+    "items": [
+      {
+        "id": 3,
+        "orderId": 2,
+        "productId": 3,
+        "variantId": null,
+        "productName": "Portronics Clamp M2 Car Mobile Phone Holder Stand",
+        "sku": "II",
+        "quantity": 1,
+        "unitPrice": "233",
+        "totalPrice": "233",
+        "createdAt": "2026-07-17T06:14:52.000Z",
+        "updatedAt": "2026-07-17T06:14:52.000Z"
+      }
+    ]
+  }
+]

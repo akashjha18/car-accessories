@@ -1,0 +1,511 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id            Int       @id @default(autoincrement())
+  name          String    @db.VarChar(100)
+  email         String    @unique @db.VarChar(150)
+  password      String    @db.VarChar(255)
+  role          AdminRole @default(staff)
+  lastLoginAt   DateTime? @map("last_login_at")
+  status        AdminStatus @default(active)
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  activityLogs  ActivityLog[]
+  notifications Notification[]
+  inventoryLogs InventoryLog[]
+
+  @@map("admins")
+}
+
+enum AdminRole {
+  super_admin
+  manager
+  staff
+}
+
+enum AdminStatus {
+  active
+  inactive
+}
+
+model User {
+  id              Int       @id @default(autoincrement())
+  name            String    @db.VarChar(100)
+  email           String    @unique @db.VarChar(150)
+  phone           String?   @db.VarChar(20)
+  password        String    @db.VarChar(255)
+  resetToken        String?   @map("reset_token") @db.VarChar(255)
+  resetTokenExpires DateTime? @map("reset_token_expires")
+  emailVerifiedAt DateTime? @map("email_verified_at")
+  status          UserStatus @default(active)
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  addresses     Address[]
+  cartItems     Cart[]
+  wishlist      Wishlist[]
+  orders        Order[]
+  reviews       Review[]
+  couponUsages  CouponUsage[]
+  notifications Notification[]
+
+  @@map("users")
+}
+
+enum UserStatus {
+  active
+  blocked
+}
+
+model Brand {
+  id        Int       @id @default(autoincrement())
+  name      String    @db.VarChar(100)
+  slug      String    @unique @db.VarChar(120)
+  logo      String?   @db.VarChar(255)
+  status    ActiveStatus @default(active)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  products  Product[]
+
+  @@map("brands")
+}
+
+enum ActiveStatus {
+  active
+  inactive
+}
+
+model Category {
+  id               Int        @id @default(autoincrement())
+  parentId         Int?       @map("parent_id")
+  parent           Category?  @relation("CategoryToSubcategory", fields: [parentId], references: [id])
+  children         Category[] @relation("CategoryToSubcategory")
+  name             String     @db.VarChar(100)
+  slug             String     @unique @db.VarChar(120)
+  image            String?    @db.VarChar(255)
+  metaTitle        String?    @map("meta_title") @db.VarChar(200)
+  metaDescription  String?    @map("meta_description") @db.VarChar(500)
+  sortOrder        Int        @default(0) @map("sort_order")
+  status           ActiveStatus @default(active)
+  createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+  products         Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id                Int       @id @default(autoincrement())
+  categoryId        Int       @map("category_id")
+  category          Category  @relation(fields: [categoryId], references: [id])
+  brandId           Int?      @map("brand_id")
+  brand             Brand?    @relation(fields: [brandId], references: [id])
+  name              String    @db.VarChar(200)
+  slug              String    @unique @db.VarChar(220)
+  sku               String    @unique @db.VarChar(50)
+  shortDescription  String?   @map("short_description") @db.VarChar(500)
+  description       String?   @db.Text
+  price             Decimal   @db.Decimal(10, 2)
+  discountPrice     Decimal?  @map("discount_price") @db.Decimal(10, 2)
+  stockQuantity     Int       @default(0) @map("stock_quantity")
+  image             String?   @db.VarChar(255)
+  weightGrams       Int?      @map("weight_grams")
+  isFeatured        Boolean   @default(false) @map("is_featured")
+  metaTitle         String?   @map("meta_title") @db.VarChar(200)
+  metaDescription   String?   @map("meta_description") @db.VarChar(500)
+  status            ProductStatus @default(active)
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  images        ProductImage[]
+  variants      ProductVariant[]
+  cartItems     Cart[]
+  wishlistedBy  Wishlist[]
+  orderItems    OrderItem[]
+  reviews       Review[]
+  inventoryLogs InventoryLog[]
+
+  @@map("products")
+}
+
+enum ProductStatus {
+  active
+  inactive
+  out_of_stock
+}
+
+model ProductImage {
+  id        Int      @id @default(autoincrement())
+  productId Int      @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  imagePath String   @map("image_path") @db.VarChar(255)
+  isPrimary Boolean  @default(false) @map("is_primary")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("product_images")
+}
+
+model ProductVariant {
+  id               Int      @id @default(autoincrement())
+  productId        Int      @map("product_id")
+  product          Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantName      String   @map("variant_name") @db.VarChar(100)
+  variantValue     String   @map("variant_value") @db.VarChar(100)
+  skuSuffix        String?  @map("sku_suffix") @db.VarChar(30)
+  priceAdjustment  Decimal  @default(0) @map("price_adjustment") @db.Decimal(10, 2)
+  stockQuantity    Int      @default(0) @map("stock_quantity")
+  status           ActiveStatus @default(active)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  cartItems     Cart[]
+  orderItems    OrderItem[]
+  inventoryLogs InventoryLog[]
+
+  @@map("product_variants")
+}
+
+model Address {
+  id            Int      @id @default(autoincrement())
+  userId        Int?     @map("user_id")
+  user          User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName      String   @map("full_name") @db.VarChar(100)
+  phone         String   @db.VarChar(20)
+  addressLine1  String   @map("address_line1") @db.VarChar(255)
+  addressLine2  String?  @map("address_line2") @db.VarChar(255)
+  city          String   @db.VarChar(100)
+  state         String   @db.VarChar(100)
+  pincode       String   @db.VarChar(10)
+  country       String   @default("India") @db.VarChar(100)
+  isDefault     Boolean  @default(false) @map("is_default")
+  addressType   AddressType @default(home) @map("address_type")
+  status        ActiveStatus @default(active)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  orders        Order[]
+
+  @@map("addresses")
+}
+
+enum AddressType {
+  home
+  work
+  other
+}
+
+model Cart {
+  id        Int      @id @default(autoincrement())
+  userId    Int?     @map("user_id")
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId String?  @map("session_id") @db.VarChar(128)
+  productId Int      @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId Int?     @map("variant_id")
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("cart")
+}
+
+model Wishlist {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId Int      @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, productId])
+  @@map("wishlist")
+}
+
+model Coupon {
+  id                   Int      @id @default(autoincrement())
+  code                 String   @unique @db.VarChar(50)
+  type                 CouponType
+  value                Decimal  @db.Decimal(10, 2)
+  minOrderAmount       Decimal  @default(0) @map("min_order_amount") @db.Decimal(10, 2)
+  maxDiscountAmount    Decimal? @map("max_discount_amount") @db.Decimal(10, 2)
+  usageLimit           Int?     @map("usage_limit")
+  usageLimitPerUser    Int      @default(1) @map("usage_limit_per_user")
+  startsAt             DateTime? @map("starts_at")
+  expiresAt            DateTime? @map("expires_at")
+  status               ActiveStatus @default(active)
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  orders       Order[]
+  usages       CouponUsage[]
+
+  @@map("coupons")
+}
+
+enum CouponType {
+  flat
+  percentage
+}
+
+model Order {
+  id              Int      @id @default(autoincrement())
+  orderNumber     String   @unique @map("order_number") @db.VarChar(30)
+  userId          Int?     @map("user_id")
+  user            User?    @relation(fields: [userId], references: [id])
+  addressId       Int?     @map("address_id")
+  address         Address? @relation(fields: [addressId], references: [id])
+  couponId        Int?     @map("coupon_id")
+  coupon          Coupon?  @relation(fields: [couponId], references: [id])
+  guestName       String?  @map("guest_name") @db.VarChar(100)
+  guestEmail      String?  @map("guest_email") @db.VarChar(150)
+  guestPhone      String?  @map("guest_phone") @db.VarChar(20)
+  subtotal        Decimal  @db.Decimal(10, 2)
+  discountAmount  Decimal  @default(0) @map("discount_amount") @db.Decimal(10, 2)
+  shippingAmount  Decimal  @default(0) @map("shipping_amount") @db.Decimal(10, 2)
+  taxAmount       Decimal  @default(0) @map("tax_amount") @db.Decimal(10, 2)
+  totalAmount     Decimal  @map("total_amount") @db.Decimal(10, 2)
+  paymentMethod   PaymentMethod @map("payment_method")
+  orderStatus     OrderStatus @default(pending) @map("order_status")
+  trackingNumber  String?  @map("tracking_number") @db.VarChar(100)
+  notes           String?  @db.VarChar(500)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  items         OrderItem[]
+  payments      Payment[]
+  couponUsages  CouponUsage[]
+
+  @@map("orders")
+}
+
+enum PaymentMethod {
+  razorpay
+  cod
+}
+
+enum OrderStatus {
+  pending
+  confirmed
+  processing
+  shipped
+  delivered
+  cancelled
+  returned
+}
+
+model OrderItem {
+  id          Int      @id @default(autoincrement())
+  orderId     Int      @map("order_id")
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   Int      @map("product_id")
+  product     Product  @relation(fields: [productId], references: [id])
+  variantId   Int?     @map("variant_id")
+  variant     ProductVariant? @relation(fields: [variantId], references: [id])
+  productName String   @map("product_name") @db.VarChar(200)
+  sku         String   @db.VarChar(50)
+  quantity    Int
+  unitPrice   Decimal  @map("unit_price") @db.Decimal(10, 2)
+  totalPrice  Decimal  @map("total_price") @db.Decimal(10, 2)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  reviews Review[]
+
+  @@map("order_items")
+}
+
+model Payment {
+  id                  Int      @id @default(autoincrement())
+  orderId             Int      @map("order_id")
+  order               Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  paymentMethod       PaymentMethod @map("payment_method")
+  transactionId       String?  @map("transaction_id") @db.VarChar(150)
+  razorpayOrderId     String?  @map("razorpay_order_id") @db.VarChar(150)
+  razorpaySignature   String?  @map("razorpay_signature") @db.VarChar(255)
+  amount              Decimal  @db.Decimal(10, 2)
+  currency            String   @default("INR") @db.VarChar(10)
+  paymentStatus       PaymentStatus @default(pending) @map("payment_status")
+  paidAt              DateTime? @map("paid_at")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@map("payments")
+}
+
+enum PaymentStatus {
+  pending
+  success
+  failed
+  refunded
+}
+
+model CouponUsage {
+  id               Int      @id @default(autoincrement())
+  couponId         Int      @map("coupon_id")
+  coupon           Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  userId           Int?     @map("user_id")
+  user             User?    @relation(fields: [userId], references: [id])
+  orderId          Int      @map("order_id")
+  order            Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  discountApplied  Decimal  @map("discount_applied") @db.Decimal(10, 2)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("coupon_usage")
+}
+
+model Review {
+  id                  Int      @id @default(autoincrement())
+  productId           Int      @map("product_id")
+  product             Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId              Int      @map("user_id")
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderItemId         Int?     @map("order_item_id")
+  orderItem           OrderItem? @relation(fields: [orderItemId], references: [id])
+  rating              Int      @db.TinyInt
+  title               String?  @db.VarChar(150)
+  comment             String?  @db.Text
+  isVerifiedPurchase  Boolean  @default(false) @map("is_verified_purchase")
+  status              ReviewStatus @default(pending)
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@map("reviews")
+}
+
+enum ReviewStatus {
+  pending
+  approved
+  rejected
+}
+
+model Banner {
+  id         Int      @id @default(autoincrement())
+  title      String?  @db.VarChar(150)
+  imagePath  String   @map("image_path") @db.VarChar(255)
+  linkUrl    String?  @map("link_url") @db.VarChar(255)
+  position   BannerPosition @default(hero_slider)
+  sortOrder  Int      @default(0) @map("sort_order")
+  startsAt   DateTime? @map("starts_at")
+  endsAt     DateTime? @map("ends_at")
+  status     ActiveStatus @default(active)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("banners")
+}
+
+enum BannerPosition {
+  hero_slider
+  offer_banner
+  sidebar
+}
+
+model Setting {
+  id            Int      @id @default(autoincrement())
+  settingKey    String   @unique @map("setting_key") @db.VarChar(100)
+  settingValue  String?  @map("setting_value") @db.Text
+  settingGroup  String   @default("general") @map("setting_group") @db.VarChar(50)
+  status        ActiveStatus @default(active)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}
+
+model Newsletter {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique @db.VarChar(150)
+  status    SubscriptionStatus @default(subscribed)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("newsletter")
+}
+
+enum SubscriptionStatus {
+  subscribed
+  unsubscribed
+}
+
+model ContactMessage {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(100)
+  email     String   @db.VarChar(150)
+  phone     String?  @db.VarChar(20)
+  subject   String?  @db.VarChar(200)
+  message   String   @db.Text
+  status    MessageStatus @default(unread)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("contact_messages")
+}
+
+enum MessageStatus {
+  unread
+  read
+  replied
+}
+
+model ActivityLog {
+  id          Int      @id @default(autoincrement())
+  adminId     Int?     @map("admin_id")
+  admin       Admin?   @relation(fields: [adminId], references: [id])
+  action      String   @db.VarChar(150)
+  module      String   @db.VarChar(50)
+  description String?  @db.VarChar(500)
+  ipAddress   String?  @map("ip_address") @db.VarChar(45)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("activity_logs")
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int?     @map("user_id")
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  adminId   Int?     @map("admin_id")
+  admin     Admin?   @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  title     String   @db.VarChar(150)
+  message   String   @db.VarChar(500)
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("notifications")
+}
+
+model InventoryLog {
+  id              Int      @id @default(autoincrement())
+  productId       Int      @map("product_id")
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId       Int?     @map("variant_id")
+  variant         ProductVariant? @relation(fields: [variantId], references: [id])
+  adminId         Int?     @map("admin_id")
+  admin           Admin?   @relation(fields: [adminId], references: [id])
+  changeType      InventoryChangeType @map("change_type")
+  quantityChange  Int      @map("quantity_change")
+  quantityAfter   Int      @map("quantity_after")
+  note            String?  @db.VarChar(255)
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@map("inventory_logs")
+}
+
+enum InventoryChangeType {
+  restock
+  sale
+  adjustment
+  return
+}
